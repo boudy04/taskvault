@@ -30,7 +30,7 @@
 - **E4 — Pull errors are honest.** Server 5xx is retryable (never reported as success); 401 is terminal and surfaced; failures reach the user through one consistent message path.
 - **E5 — Never-synced rows sync safely.** An update-type op for a row the server has never seen resolves safely (created, or parked with a clear state) — never a crash, never silent loss.
 - **E6 — Retries cannot duplicate server rows.** Every queued op carries its own idempotency identity so a retried create/update is deduped server-side.
-- **E7 — Stale writes are detected, clocks are not trusted.** The server owns `version`/`updated_at`; the client sends the base version it edited from; reconciliation follows one documented rule when both sides changed.
+- **E7 — Stale writes are detected, clocks are not trusted.** The server owns `version`/`updated_at`; the client sends the base version it edited from; reconciliation follows one documented rule when both sides changed. **(Verified 2026-12-05 against p3: neither E6 nor E7 is honored today — coordinated API implementation required, see Task 5.)**
 - **E8 — Upgrades are safe for already-queued ops.** Ops queued by an older app version either migrate correctly or fail once, visibly — never silently send the wrong server id or drop a delete.
 
 ### B. Security and settings
@@ -117,10 +117,14 @@
 
 **Intended effect:** Retried ops cannot duplicate server rows; stale edits are detected via the base version the client edited from — the server stays the version authority (phone clocks never compared).
 
-**Acceptance:** retry of the same op produces one server row (proven against the real/replica API contract); a stale-base edit gets the documented conflict outcome. **Prerequisite check:** confirm what the `p3` API actually honors today — if it ignores these fields, the effect needs a coordinated API change or a recorded downgrade.
+**Acceptance:** retry of the same op produces one server row (proven against the real/replica API contract); a stale-base edit gets the documented conflict outcome.
 
-- [ ] Step 1 (Brainstorm/design): verify server contract (p3 + replica); decide client/server split.
-- [ ] Step 2: contract tests first, then implement. Verify: full unit suite green + replica verification script.
+**VERIFIED 2026-12-05 (p3 @ a40df46, `.worktrees/task-api`): neither is honored today.** No idempotency/baseVersion/version fields in `app/schemas.py` `TaskCreate:55` / `TaskUpdate:67` / `TaskRead:91` — extra fields are silently dropped (probe: `TaskUpdate{title, baseVersion, idempotencyKey}` stored only `{title}`), so a client sending them today gets `200` with **false protection**. No version/idempotency column in `app/models.py` `Task:64` (`updated_at:83` is never used as a precondition). Create (`app/routers/tasks.py:108`) unconditionally inserts — a retry after a timeout duplicates the task. Update via `_apply_update:33` is blind `setattr`+commit — concurrent edits are last-writer-wins lost updates, no 409/412. Notes POST (`:191`) appends blindly; re-DELETE (`:173`) returns 404. The only "idempotent" in `app/` is the startup `create_all` docstring (`app/main.py:19`).
+
+**Therefore E6/E7 require a coordinated p3 implementation first:** an idempotency-key store on POSTs (task create and notes) and a version column with compare-and-swap returning 409 on PATCH/PUT (plus a decided DELETE-retry semantics). The client must not send or claim these protections until the server honors them.
+
+- [ ] Step 1 (Brainstorm/design): design the p3 side first (key store scope/TTL, version bump rules, conflict response shape), then the client split; mirror the contract in the replica (Task 9).
+- [ ] Step 2: p3 contract tests first (duplicate POST with same key → one row / no duplicate note; stale-version PATCH → 409; matching version → 200), then implement server, then client. Verify: p3 pytest green + client full unit suite green + replica verification script.
 
 ## Phase 3 — Security and settings
 

@@ -73,7 +73,8 @@
 
 - [x] Public `main` already is `8dac053` — this is the version everyone sees
 - [x] Local remote-tracking ref for `refactor/taskvault-restructure` deleted in this clone
-- [ ] **Pending valid credential:** delete the `refactor/taskvault-restructure` branch on GitHub (the failed/unmerged version). Blocked on 2026-12-05: `gh` keyring token invalid, Mem-stored token returns 401, git credential store returns 401. One `gh auth login -h github.com` by the account holder unblocks it; then delete the branch ref and prune locally
+- [x] Failed version deleted: `refactor/taskvault-restructure` branch deleted on GitHub 2026-12-05 (after `gh auth login` renewed the dead keyring/Mem/store tokens, all 401). `git ls-remote --heads origin` shows only `refs/heads/main`
+- [x] This checklist pushed to `main` as the commit directly after `8dac053`
 
 ## Rules for working from this baseline
 

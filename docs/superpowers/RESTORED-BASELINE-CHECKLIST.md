@@ -66,6 +66,7 @@
 - [x] `plans/2026-08-25-taskvault-restructure.md` — status header present (mostly OPEN tasks at this baseline; the branch execution is *not* in this baseline)
 - [x] `specs/2026-08-22-taskvault-offline-client-design.md`
 - [x] `specs/2026-08-23-due-at-reminders-design.md`
+- [x] `plans/2026-12-05-post-restore-alterations.md` — future intended effects (NOT in baseline; effects only, mechanism TBD per task)
 - [x] This checklist: `RESTORED-BASELINE-CHECKLIST.md`
 - [ ] Rule for future work: new plans/specs/reports go in this folder; update this checklist in the same change
 
